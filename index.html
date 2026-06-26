@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="한글용사">
+<meta name="theme-color" content="#f0a000">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>도준이 한글 용사</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+* { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+html,body { width:100%; height:100%; overflow:hidden; background:#87CEEB; touch-action:manipulation; }
+
+@keyframes heroBounce { 0%,100%{transform:translateY(0)} 45%{transform:translateY(-13px)} 65%{transform:translateY(-6px)} }
+@keyframes blink { 0%,88%,100%{transform:scaleY(1)} 94%{transform:scaleY(0.05)} }
+@keyframes hammerSmash { 0%{transform:rotate(-35deg)} 40%{transform:rotate(65deg) translateY(10px)} 70%{transform:rotate(35deg)} 100%{transform:rotate(-35deg)} }
+@keyframes monsterHit { 0%{transform:scale(1) rotate(0deg);opacity:1} 20%{transform:scale(1.5) rotate(-15deg) translateY(-18px)} 55%{transform:scale(0.4) rotate(30deg) translateY(40px);opacity:0.4} 100%{transform:scale(0) rotate(60deg) translateY(80px);opacity:0} }
+@keyframes floatMon { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+@keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-9px)} 40%{transform:translateX(9px)} 60%{transform:translateX(-5px)} 80%{transform:translateX(5px)} }
+@keyframes pop { 0%{transform:scale(0.3);opacity:0} 70%{transform:scale(1.25)} 100%{transform:scale(1);opacity:1} }
+@keyframes slideUp { from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:translateY(0)} }
+@keyframes cloudDrift { from{transform:translateX(-150px)} to{transform:translateX(110vw)} }
+@keyframes effectPop { 0%{transform:scale(0) rotate(-10deg);opacity:0} 25%{transform:scale(1.4) rotate(8deg);opacity:1} 65%{transform:scale(1.1) translateY(-30px);opacity:0.9} 100%{transform:scale(0.5) translateY(-70px);opacity:0} }
+@keyframes speakPulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.2)} }
+@keyframes celebrate { 0%{transform:scale(0.8);opacity:0} 100%{transform:scale(1);opacity:1} }
+
+#app {
+  width:100vw; height:100vh;
+  display:flex; flex-direction:column;
+  font-family:'Noto Sans KR',sans-serif;
+  background:linear-gradient(180deg,#87CEEB 0%,#87CEEB 56%,#5cb85c 56%,#4a9e4a 100%);
+  position:relative; overflow:hidden;
+}
+
+#hud {
+  position:absolute;
+  top:max(14px, env(safe-area-inset-top, 14px));
+  left:16px; right:16px;
+  display:flex; justify-content:space-between; align-items:center;
+  z-index:30; pointer-events:none;
+}
+.hbadge {
+  background:rgba(255,255,255,0.94); border-radius:22px;
+  padding:6px 16px; font-size:clamp(13px,2vw,17px);
+  font-weight:700; color:#c06000; border:2.5px solid #f0c040;
+}
+
+#scene { flex:1; position:relative; overflow:hidden; }
+
+.cloud { position:absolute; background:white; border-radius:50px; opacity:0.88; }
+
+#hero-wrap {
+  position:absolute; bottom:max(30px,4vh); left:6vw;
+  display:flex; flex-direction:column; align-items:center;
+  transition:left 0.32s ease;
+}
+#hero-inner { animation:heroBounce 1.8s ease-in-out infinite; position:relative; }
+#hammer-g {
+  position:absolute; top:-10px; right:-36px;
+  transform-origin:80% 90%; transform:rotate(-35deg);
+}
+
+#monster-wrap {
+  position:absolute; bottom:max(28px,3.5vh); right:6vw;
+  display:flex; flex-direction:column; align-items:center;
+  animation:floatMon 2.2s ease-in-out infinite;
+}
+.lbubble {
+  background:white; border:3px solid #f0a000; border-radius:50%;
+  width:clamp(52px,8vw,74px); height:clamp(52px,8vw,74px);
+  display:flex; align-items:center; justify-content:center;
+  font-size:clamp(24px,4.5vw,38px); font-weight:700; color:#333;
+  margin-bottom:5px;
+}
+.moji { font-size:clamp(52px,8vw,74px); line-height:1; }
+
+#effect-layer { position:absolute; top:0; left:0; right:0; bottom:0; pointer-events:none; z-index:20; }
+.effect-txt { position:absolute; font-weight:900; pointer-events:none; font-family:'Noto Sans KR',sans-serif; animation:effectPop 0.9s ease forwards; }
+
+#prog-strip { height:8px; background:#e8d8a0; flex-shrink:0; }
+#prog-bar { height:8px; background:#f0a000; transition:width 0.5s ease; border-radius:0 4px 4px 0; }
+
+#mission-panel {
+  background:#fff8e7; border-top:4px solid #f0c040; flex-shrink:0;
+  padding:clamp(10px,1.8vh,18px) clamp(14px,3vw,28px) clamp(12px,2vh,22px);
+}
+#stars-row { display:flex; justify-content:center; gap:6px; margin-bottom:6px; }
+.star { font-size:clamp(20px,3vw,28px); transition:color 0.3s; }
+
+.mission-top { display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom:6px; }
+.mission-q { font-size:clamp(16px,2.8vw,24px); font-weight:700; color:#c06000; text-align:center; }
+
+#speak-btn {
+  background:#fff3cd; border:2.5px solid #f0c040; border-radius:50%;
+  width:clamp(38px,5vw,50px); height:clamp(38px,5vw,50px);
+  cursor:pointer; display:flex; align-items:center; justify-content:center;
+  font-size:clamp(18px,3vw,26px); flex-shrink:0; transition:transform 0.15s;
+}
+#speak-btn:active { transform:scale(0.9); }
+#speak-btn.speaking { animation:speakPulse 0.5s ease-in-out infinite; background:#ffe082; }
+
+.hint-row { display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:clamp(8px,1.4vh,14px); }
+.hint-emoji { font-size:clamp(24px,4vw,36px); }
+.hint-text { font-size:clamp(12px,1.8vw,16px); color:#888; }
+
+.choices { display:flex; gap:clamp(8px,1.5vw,14px); justify-content:center; flex-wrap:wrap; margin-bottom:clamp(8px,1.4vh,14px); }
+.lbtn {
+  width:clamp(64px,10vw,92px); height:clamp(64px,10vw,92px);
+  border-radius:14px; font-size:clamp(30px,5.5vw,48px); font-weight:700;
+  cursor:pointer; border:3px solid #ddd; background:white;
+  display:flex; align-items:center; justify-content:center;
+  transition:transform 0.1s,border-color 0.15s; color:#222;
+  touch-action:manipulation;
+}
+.lbtn:active { transform:scale(0.92); }
+.lbtn.correct { background:#d4f7d4; border-color:#2ea82e; animation:pop 0.35s ease; pointer-events:none; }
+.lbtn.wrong { border-color:#e04040; animation:shake 0.4s ease; }
+
+#feedback { text-align:center; font-size:clamp(14px,2.2vw,20px); font-weight:700; min-height:clamp(22px,3vh,30px); color:#2a9a2a; }
+
+#next-btn {
+  display:none; margin:clamp(6px,1vh,12px) auto 0;
+  padding:clamp(10px,1.5vh,16px) clamp(28px,4vw,44px);
+  background:#f0a000; color:white; border:none; border-radius:14px;
+  font-size:clamp(15px,2.2vw,20px); font-weight:700;
+  cursor:pointer; border-bottom:4px solid #c07000; touch-action:manipulation;
+}
+#next-btn:active { transform:scale(0.96); }
+
+#clear-wrap {
+  display:none; flex-direction:column; align-items:center;
+  padding:clamp(18px,3vh,32px) 20px; text-align:center;
+  animation:celebrate 0.5s ease forwards;
+}
+#clear-wrap h2 { font-size:clamp(20px,3vw,28px); color:#c06000; margin-bottom:8px; }
+#clear-wrap p { font-size:clamp(13px,2vw,18px); color:#666; margin-bottom:14px; line-height:1.7; }
+#restart-btn {
+  padding:clamp(12px,1.8vh,18px) clamp(32px,5vw,52px);
+  background:#f0a000; color:white; border:none; border-radius:14px;
+  font-size:clamp(15px,2.2vw,20px); font-weight:700;
+  cursor:pointer; border-bottom:4px solid #c07000; touch-action:manipulation;
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="hud">
+    <div class="hbadge">⭐ <span id="score">0</span>개</div>
+    <div class="hbadge">미션 <span id="snum">1</span> / <span id="tnum">?</span></div>
+  </div>
+
+  <div id="scene">
+    <div class="cloud" style="width:100px;height:36px;top:20px;animation:cloudDrift 22s linear infinite;animation-delay:-4s"></div>
+    <div class="cloud" style="width:68px;height:26px;top:12px;animation:cloudDrift 29s linear infinite;animation-delay:-15s"></div>
+    <div class="cloud" style="width:118px;height:40px;top:50px;animation:cloudDrift 18s linear infinite;animation-delay:-9s"></div>
+
+    <div id="hero-wrap">
+      <div id="hero-inner">
+        <div id="hammer-g">
+          <svg width="44" height="70" viewBox="0 0 44 70">
+            <rect x="12" y="32" width="18" height="36" rx="5" fill="#8B6343"/>
+            <rect x="2" y="10" width="40" height="26" rx="8" fill="#e04040"/>
+            <rect x="2" y="10" width="40" height="10" rx="6" fill="#ff6666"/>
+            <rect x="12" y="32" width="18" height="8" rx="3" fill="#6a4828"/>
+          </svg>
+        </div>
+        <svg width="96" height="150" viewBox="0 0 96 150">
+          <rect x="32" y="86" width="13" height="34" rx="5" fill="#3a5fc8"/>
+          <rect x="51" y="86" width="13" height="34" rx="5" fill="#3a5fc8"/>
+          <ellipse cx="38" cy="120" rx="9" ry="5" fill="#222"/>
+          <ellipse cx="58" cy="120" rx="9" ry="5" fill="#222"/>
+          <rect x="18" y="48" width="58" height="44" rx="13" fill="#e8a030"/>
+          <rect x="24" y="54" width="10" height="6" rx="2" fill="#c07820"/>
+          <rect x="60" y="54" width="10" height="6" rx="2" fill="#c07820"/>
+          <circle cx="47" cy="32" r="28" fill="#FDBCB4"/>
+          <g style="animation:blink 3.5s ease-in-out infinite">
+            <ellipse cx="36" cy="29" rx="5" ry="5.5" fill="#222"/>
+            <ellipse cx="58" cy="29" rx="5" ry="5.5" fill="#222"/>
+          </g>
+          <circle cx="36" cy="27" r="2" fill="white"/>
+          <circle cx="58" cy="27" r="2" fill="white"/>
+          <path d="M38 44 Q47 52 56 44" fill="none" stroke="#c06040" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M20 14 Q47 1 74 14 Q71 0 47 0 Q23 0 20 14Z" fill="#1a1a1a"/>
+          <rect x="6" y="57" width="14" height="10" rx="5" fill="#e8a030"/>
+          <rect x="74" y="57" width="14" height="10" rx="5" fill="#e8a030"/>
+        </svg>
+      </div>
+      <div style="font-size:clamp(11px,1.8vw,15px);font-weight:700;color:#c06000;margin-top:3px;">도준 용사</div>
+    </div>
+
+    <div id="monster-wrap">
+      <div class="lbubble" id="lbubble">?</div>
+      <div class="moji" id="moji">👾</div>
+    </div>
+    <div id="effect-layer"></div>
+  </div>
+
+  <div id="prog-strip"><div id="prog-bar" style="width:0%"></div></div>
+
+  <div id="mission-panel">
+    <div id="game-content">
+      <div id="stars-row">
+        <span class="star" id="s1" style="color:#f0c040">★</span>
+        <span class="star" id="s2" style="color:#f0c040">★</span>
+        <span class="star" id="s3" style="color:#f0c040">★</span>
+      </div>
+      <div class="mission-top">
+        <div class="mission-q" id="mq"></div>
+        <button id="speak-btn" onclick="speakQuestion()" title="다시 읽어주기" aria-label="다시 읽어주기">🔊</button>
+      </div>
+      <div class="hint-row">
+        <span class="hint-emoji" id="hemo"></span>
+        <span class="hint-text" id="htxt"></span>
+      </div>
+      <div class="choices" id="choices"></div>
+      <div id="feedback"></div>
+      <button id="next-btn" onclick="nextStage()">다음 미션 ➡</button>
+    </div>
+    <div id="clear-wrap">
+      <div style="font-size:clamp(44px,7vw,70px);margin-bottom:10px;">🏆</div>
+      <h2>도준이 최고!<br>한글 용사 완성!</h2>
+      <p>모든 글자 몬스터를 물리쳤어요!<br>별 <span id="fscore"></span>개 획득!</p>
+      <div style="font-size:clamp(26px,4vw,38px);margin:12px 0;">⭐⭐⭐</div>
+      <button id="restart-btn" onclick="restart()">다시 하기 🔄</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STAGES=[
+  {ans:"가",display:"가",speak:"가를 찾으세요!",choices:["가","나","다","마"],emoji:"🍎",hint:"가방의 '가'"},
+  {ans:"나",display:"나",speak:"나를 찾으세요!",choices:["가","나","라","바"],emoji:"🦋",hint:"나비의 '나'"},
+  {ans:"다",display:"다",speak:"다를 찾으세요!",choices:["다","라","마","바"],emoji:"🌙",hint:"다리의 '다'"},
+  {ans:"라",display:"라",speak:"라를 찾으세요!",choices:["나","라","바","사"],emoji:"🦁",hint:"라이언의 '라'"},
+  {ans:"마",display:"마",speak:"마를 찾으세요!",choices:["가","마","바","사"],emoji:"🐎",hint:"마차의 '마'"},
+  {ans:"바",display:"바",speak:"바를 찾으세요!",choices:["바","사","아","자"],emoji:"🍌",hint:"바나나의 '바'"},
+  {ans:"사",display:"사",speak:"사를 찾으세요!",choices:["사","아","자","차"],emoji:"🍎",hint:"사과의 '사'"},
+  {ans:"아",display:"아",speak:"아를 찾으세요!",choices:["아","이","야","오"],emoji:"🍦",hint:"아이스크림의 '아'"},
+  {ans:"야",display:"야",speak:"야를 찾으세요!",choices:["아","이","야","오"],emoji:"⚽",hint:"야구의 '야'"},
+  {ans:"오",display:"오",speak:"오를 찾으세요!",choices:["아","오","우","이"],emoji:"🎵",hint:"오리의 '오'"},
+  {ans:"우",display:"우",speak:"우를 찾으세요!",choices:["오","우","으","이"],emoji:"🐄",hint:"우유의 '우'"},
+  {ans:"이",display:"이",speak:"이를 찾으세요!",choices:["아","이","야","오"],emoji:"🦷",hint:"이빨의 '이'"},
+  {ans:"으",display:"으",speak:"으를 찾으세요!",choices:["오","우","으","이"],emoji:"😤",hint:"으르렁의 '으'"},
+  {ans:"ㄱ",display:"ㄱ",speak:"기역을 찾으세요!",choices:["ㄱ","ㄴ","ㄷ","ㄹ"],emoji:"🎒",hint:"기역! 가방의 첫소리"},
+  {ans:"ㄴ",display:"ㄴ",speak:"니은을 찾으세요!",choices:["ㄱ","ㄴ","ㄷ","ㄹ"],emoji:"🦋",hint:"니은! 나비의 첫소리"},
+  {ans:"ㄷ",display:"ㄷ",speak:"디귿을 찾으세요!",choices:["ㄱ","ㄷ","ㄹ","ㅁ"],emoji:"🌙",hint:"디귿! 달의 첫소리"},
+  {ans:"ㄹ",display:"ㄹ",speak:"리을을 찾으세요!",choices:["ㄴ","ㄷ","ㄹ","ㅁ"],emoji:"🦁",hint:"리을! 라이언의 첫소리"},
+  {ans:"ㅁ",display:"ㅁ",speak:"미음을 찾으세요!",choices:["ㄹ","ㅁ","ㅂ","ㅅ"],emoji:"🐎",hint:"미음! 말의 첫소리"},
+  {ans:"ㅂ",display:"ㅂ",speak:"비읍을 찾으세요!",choices:["ㅁ","ㅂ","ㅅ","ㅇ"],emoji:"🍌",hint:"비읍! 바나나의 첫소리"},
+  {ans:"ㅅ",display:"ㅅ",speak:"시옷을 찾으세요!",choices:["ㅂ","ㅅ","ㅇ","ㅈ"],emoji:"🍎",hint:"시옷! 사과의 첫소리"},
+  {ans:"ㅇ",display:"ㅇ",speak:"이응을 찾으세요!",choices:["ㅅ","ㅇ","ㅈ","ㅊ"],emoji:"🎵",hint:"이응! 동그라미 모양"},
+  {ans:"ㅈ",display:"ㅈ",speak:"지읒을 찾으세요!",choices:["ㅇ","ㅈ","ㅊ","ㅋ"],emoji:"🚗",hint:"지읒! 자동차의 첫소리"},
+  {ans:"ㅊ",display:"ㅊ",speak:"치읓을 찾으세요!",choices:["ㅈ","ㅊ","ㅋ","ㅌ"],emoji:"🍵",hint:"치읓! 차의 첫소리"},
+  {ans:"ㅋ",display:"ㅋ",speak:"키읔을 찾으세요!",choices:["ㅊ","ㅋ","ㅌ","ㅍ"],emoji:"📷",hint:"키읔! 카메라의 첫소리"},
+  {ans:"ㅌ",display:"ㅌ",speak:"티읕을 찾으세요!",choices:["ㅋ","ㅌ","ㅍ","ㅎ"],emoji:"🥁",hint:"티읕! 타악기의 첫소리"},
+  {ans:"ㅍ",display:"ㅍ",speak:"피읖을 찾으세요!",choices:["ㅌ","ㅍ","ㅎ","ㄱ"],emoji:"🌿",hint:"피읖! 파랑의 첫소리"},
+  {ans:"ㅎ",display:"ㅎ",speak:"히읗을 찾으세요!",choices:["ㅍ","ㅎ","ㄱ","ㄴ"],emoji:"☀️",hint:"히읗! 하늘의 첫소리"},
+];
+
+const MONSTERS=["👾","🐲","👹","🦄","🐉","🤖","👻","🦖","🦕","🐊","👺","🎃","🦝","🐸","🤡"];
+const PRAISE=["완벽해요!","대단해요!","잘했어요!","최고예요!"];
+function shuffle(a){return[...a].sort(()=>Math.random()-0.5);}
+
+let stages,stage,score,mistakes,animating=false;
+let audioCtx=null;
+let koVoice=null;
+let voicesLoaded=false;
+
+function initVoices(){
+  if(!window.speechSynthesis) return;
+  const load=()=>{
+    const voices=window.speechSynthesis.getVoices();
+    koVoice=voices.find(v=>v.lang==='ko-KR')||voices.find(v=>v.lang.startsWith('ko'))||null;
+    voicesLoaded=true;
+  };
+  load();
+  window.speechSynthesis.onvoiceschanged=load;
+}
+
+function speakText(text, onEnd){
+  if(!window.speechSynthesis) return;
+  window.speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);
+  u.lang='ko-KR';
+  u.rate=0.85;
+  u.pitch=1.1;
+  u.volume=1.0;
+  if(koVoice) u.voice=koVoice;
+  const btn=document.getElementById('speak-btn');
+  if(btn){ btn.classList.add('speaking'); }
+  u.onend=()=>{ if(btn) btn.classList.remove('speaking'); if(onEnd) onEnd(); };
+  u.onerror=()=>{ if(btn) btn.classList.remove('speaking'); };
+  window.speechSynthesis.speak(u);
+}
+
+function speakQuestion(){
+  if(stages && stage < stages.length) speakText(stages[stage].speak);
+}
+
+function getCtx(){
+  if(!audioCtx) audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx.state==='suspended') audioCtx.resume();
+  return audioCtx;
+}
+
+function playHitSound(){
+  try{
+    const ctx=getCtx(); const t=ctx.currentTime;
+    const master=ctx.createGain(); master.connect(ctx.destination); master.gain.setValueAtTime(0.85,t);
+    [[`sine`,180,900,400,700,180,0,0.4,0.75],[`square`,350,0,140,0,70,0.06,0.18,0.8],[`triangle`,1200,0,280,0,0,0.12,0.14,0.65]].forEach(([type,f1,f2,f3,f4,f5,delay,vol,stop])=>{
+      const o=ctx.createOscillator(), g=ctx.createGain();
+      o.connect(g); g.connect(master);
+      o.type=type;
+      o.frequency.setValueAtTime(f1,t+delay);
+      if(f2) o.frequency.exponentialRampToValueAtTime(f2,t+delay+0.06);
+      if(f3) o.frequency.exponentialRampToValueAtTime(f3,t+delay+0.2);
+      if(f4) o.frequency.exponentialRampToValueAtTime(f4,t+delay+0.38);
+      if(f5) o.frequency.exponentialRampToValueAtTime(f5,t+delay+0.7);
+      g.gain.setValueAtTime(0,t+delay);
+      g.gain.linearRampToValueAtTime(vol,t+delay+0.05);
+      g.gain.exponentialRampToValueAtTime(0.001,t+stop);
+      o.start(t+delay); o.stop(t+stop+0.05);
+    });
+  }catch(e){}
+}
+
+function playWrongSound(){
+  try{
+    const ctx=getCtx(); const t=ctx.currentTime;
+    const o=ctx.createOscillator(), g=ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.type='sawtooth';
+    o.frequency.setValueAtTime(240,t); o.frequency.linearRampToValueAtTime(110,t+0.3);
+    g.gain.setValueAtTime(0.28,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.33);
+    o.start(t); o.stop(t+0.35);
+  }catch(e){}
+}
+
+function playClearSound(){
+  try{
+    const ctx=getCtx();
+    [523,659,784,1047,1318].forEach((freq,i)=>{
+      const t=ctx.currentTime+i*0.16;
+      const o=ctx.createOscillator(), g=ctx.createGain();
+      o.connect(g); g.connect(ctx.destination);
+      o.type='sine'; o.frequency.setValueAtTime(freq,t);
+      g.gain.setValueAtTime(0.3,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.45);
+      o.start(t); o.stop(t+0.5);
+    });
+  }catch(e){}
+}
+
+function spawnEffect(txt,color,size,x,y){
+  const layer=document.getElementById('effect-layer');
+  const d=document.createElement('div');
+  d.className='effect-txt'; d.textContent=txt;
+  d.style.cssText=`color:${color};font-size:${size}px;left:${x};top:${y};`;
+  layer.appendChild(d); setTimeout(()=>d.remove(),950);
+}
+
+function initStages(){ stages=shuffle(STAGES).slice(0,18); }
+
+function loadStage(){
+  if(animating) return;
+  mistakes=0;
+  if(window.speechSynthesis) window.speechSynthesis.cancel();
+  const m=stages[stage];
+  document.getElementById('snum').textContent=stage+1;
+  document.getElementById('tnum').textContent=stages.length;
+  document.getElementById('mq').textContent=m.speak;
+  document.getElementById('hemo').textContent=m.emoji;
+  document.getElementById('htxt').textContent=m.hint;
+  document.getElementById('feedback').textContent='';
+  document.getElementById('next-btn').style.display='none';
+  document.getElementById('lbubble').textContent=m.display;
+  const mw=document.getElementById('monster-wrap');
+  mw.style.opacity='1'; mw.style.display='flex';
+  mw.style.animation='floatMon 2.2s ease-in-out infinite';
+  document.getElementById('moji').textContent=MONSTERS[stage%MONSTERS.length];
+  document.getElementById('prog-bar').style.width=(stage/stages.length*100)+'%';
+  ['s1','s2','s3'].forEach(id=>{document.getElementById(id).style.color='#f0c040';});
+
+  const choicesEl=document.getElementById('choices');
+  choicesEl.innerHTML='';
+  shuffle(m.choices).forEach(ch=>{
+    const btn=document.createElement('button');
+    btn.className='lbtn'; btn.textContent=ch;
+    btn.addEventListener('touchend',(e)=>{ e.preventDefault(); checkAnswer(ch,btn,m.ans); },{passive:false});
+    btn.onclick=()=>checkAnswer(ch,btn,m.ans);
+    choicesEl.appendChild(btn);
+  });
+
+  setTimeout(()=>speakText(m.speak), 700);
+}
+
+function checkAnswer(chosen,btn,answer){
+  if(animating) return;
+  if(btn.classList.contains('correct')) return;
+  if([...document.querySelectorAll('.lbtn')].some(b=>b.classList.contains('correct'))) return;
+
+  if(chosen===answer){
+    animating=true;
+    if(window.speechSynthesis) window.speechSynthesis.cancel();
+    btn.classList.add('correct');
+    if(mistakes>=1) document.getElementById('s3').style.color='#ddd';
+    if(mistakes>=2) document.getElementById('s2').style.color='#ddd';
+    score+=Math.max(3-mistakes,1);
+    document.getElementById('score').textContent=score;
+
+    const heroWrap=document.getElementById('hero-wrap');
+    const hammerG=document.getElementById('hammer-g');
+    const heroInner=document.getElementById('hero-inner');
+    heroInner.style.animation='none';
+    heroWrap.style.left='38%';
+
+    setTimeout(()=>{
+      hammerG.style.animation='hammerSmash 0.45s ease forwards';
+      playHitSound();
+      spawnEffect('띠용!','#ff3030','clamp(22px,4vw,30px)','40%','18%');
+      setTimeout(()=>spawnEffect('쾅!','#ff8c00','clamp(18px,3.5vw,26px)','50%','36%'),90);
+      setTimeout(()=>spawnEffect('💥','white','clamp(20px,3.8vw,28px)','36%','26%'),140);
+      setTimeout(()=>spawnEffect('★','#FFD700','clamp(18px,3vw,24px)','55%','20%'),200);
+      setTimeout(()=>spawnEffect('✨','#ffe066','clamp(16px,2.5vw,22px)','30%','40%'),270);
+
+      const mw=document.getElementById('monster-wrap');
+      mw.style.animation='monsterHit 0.6s ease forwards';
+
+      setTimeout(()=>{
+        mw.style.display='none';
+        hammerG.style.animation='';
+        heroWrap.style.left='6vw';
+        setTimeout(()=>{
+          heroInner.style.animation='heroBounce 1.8s ease-in-out infinite';
+          const praise=PRAISE[Math.floor(Math.random()*PRAISE.length)];
+          const msg=mistakes===0?'정답! '+praise:'아쉽지만 '+praise;
+          document.getElementById('feedback').textContent=mistakes===0?'완벽! '+praise:'아쉽지만 '+praise;
+          speakText(msg);
+          document.getElementById('next-btn').style.display='block';
+          animating=false;
+        },350);
+      },650);
+    },340);
+
+  } else {
+    mistakes++;
+    btn.classList.add('wrong');
+    playWrongSound();
+    document.getElementById('feedback').textContent='다시 해봐요! 💪';
+    speakText('다시 해봐요!');
+    setTimeout(()=>{ btn.classList.remove('wrong'); document.getElementById('feedback').textContent=''; },500);
+  }
+}
+
+function nextStage(){
+  stage++;
+  if(stage>=stages.length){
+    if(window.speechSynthesis) window.speechSynthesis.cancel();
+    document.getElementById('game-content').style.display='none';
+    document.getElementById('prog-bar').style.width='100%';
+    document.getElementById('fscore').textContent=score;
+    document.getElementById('clear-wrap').style.display='flex';
+    playClearSound();
+    setTimeout(()=>speakText('우와! 도준이 최고! 한글 용사 완성!'),500);
+    return;
+  }
+  loadStage();
+}
+
+function restart(){
+  stage=0; score=0; animating=false;
+  document.getElementById('score').textContent=0;
+  document.getElementById('clear-wrap').style.display='none';
+  document.getElementById('game-content').style.display='block';
+  document.getElementById('hero-wrap').style.left='6vw';
+  initStages(); loadStage();
+}
+
+initVoices();
+initStages();
+stage=0; score=0; animating=false;
+loadStage();
+
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>

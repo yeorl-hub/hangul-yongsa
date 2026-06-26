@@ -1,0 +1,15 @@
+{
+  "name": "도준이 한글 용사",
+  "short_name": "한글용사",
+  "description": "도준이의 한글 학습 게임! 뿅망치로 몬스터를 물리쳐요",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#87CEEB",
+  "theme_color": "#f0a000",
+  "lang": "ko",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
