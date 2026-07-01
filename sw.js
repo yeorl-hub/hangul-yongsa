@@ -1,4 +1,4 @@
-const CACHE='dojun-v2';
+const CACHE='dojun-v5';
 const ASSETS=['./','./index.html','./manifest.json'];
 
 self.addEventListener('install',e=>{
