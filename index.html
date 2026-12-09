@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>도준이 한글 용사</title>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
 <style>
 * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; -webkit-user-select:none; user-select:none; }
 html,body { width:100%; height:100%; overflow:hidden; background:#fff8e7; touch-action:manipulation; }
@@ -185,6 +185,24 @@ button { font-family:inherit; cursor:pointer; touch-action:manipulation; }
 .ov-mons { font-size:30px; letter-spacing:2px; margin:4px 0; }
 .ov-lvup { background:#fff3cd; border:2.5px dashed #f0a000; border-radius:16px; padding:10px; margin:10px 0; font-weight:700; color:#c06000; animation:pop .5s ease .6s backwards; }
 .ov-btns { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:14px; }
+/* ---------- 제목 글꼴 / 시작 화면 / 축하 ---------- */
+.ov-title, .world h3, .page-title, .splash-title, .hero-badge .lv, .big-btn, .hbadge, #p-title { font-family:'Jua','Noto Sans KR','Apple SD Gothic Neo',sans-serif; font-weight:400; }
+.ov-title { font-size:clamp(26px,4vw,34px); }
+.world h3 { font-size:26px; }
+input { -webkit-user-select:text; user-select:text; }
+.name-in { font:16px 'Noto Sans KR',sans-serif; padding:7px 10px; border:2px solid #f0c040; border-radius:10px; width:110px; }
+.name-save { margin-left:6px; border:none; background:#f0a000; color:white; border-radius:10px; padding:8px 14px; font-weight:700; font-size:14px; }
+.splash { display:flex; flex-direction:column; align-items:center; }
+.splash-hero svg { width:110px; height:auto; animation:heroBounce 1.8s ease-in-out infinite; }
+.splash-title { font-size:clamp(36px,6.5vw,54px); line-height:1.1; color:#c06000; margin:10px 0 6px; }
+.splash-sub { color:#8a6d00; font-size:16px; margin-bottom:4px; }
+.big-btn.go { font-size:26px; padding:16px 46px; }
+.confetti { position:absolute; inset:0; pointer-events:none; z-index:150; overflow:hidden; }
+.confetti i { position:absolute; top:-24px; border-radius:2px; animation:confFall 2.4s ease-in forwards; }
+@keyframes confFall { 0%{transform:translateY(0) rotate(0)} 100%{transform:translateY(110vh) rotate(720deg)} }
+@media (prefers-reduced-motion: reduce) {
+  #hero-inner, #mon-float, .cloud, .node.next button, .tbtn.pulse, .splash-hero svg { animation:none !important; }
+}
 .gate-q { font-size:34px; font-weight:900; margin:10px 0 14px; }
 .gate-btns { display:flex; gap:10px; justify-content:center; }
 .gate-btns button { width:70px; height:60px; font-size:26px; font-weight:900; border-radius:14px; border:2.5px solid #f0c040; background:white; color:#333; }
@@ -199,7 +217,7 @@ button { font-family:inherit; cursor:pointer; touch-action:manipulation; }
       <div class="hero-badge" onclick="openHero()">
         <div class="mini-hero" id="map-hero"></div>
         <div>
-          <div class="lv">Lv.<span id="m-lv">1</span> 도준 용사</div>
+          <div class="lv">Lv.<span id="m-lv">1</span> <span class="hn">도준</span> 용사</div>
           <div class="xpbar"><div id="m-xp"></div></div>
         </div>
       </div>
@@ -234,7 +252,7 @@ button { font-family:inherit; cursor:pointer; touch-action:manipulation; }
           <div id="hammer-g"></div>
           <div id="play-hero"></div>
         </div>
-        <div class="hname">도준 용사</div>
+        <div class="hname"><span class="hn">도준</span> 용사</div>
       </div>
       <div id="monster-wrap">
         <div id="boss-hp"><div id="boss-hp-bar"></div></div>
@@ -351,6 +369,11 @@ function jongOf(word){ const ch=word[word.length-1]; return isSyl(ch)? decompose
 const eul=w=>w+(jongOf(w)?'을':'를');
 const ida=w=>w+(jongOf(w)?'이에요':'예요');
 const ro=w=>{ const j=jongOf(w); return w+(j&&j!=='ㄹ'?'으로':'로'); };
+const ga=w=>w+(jongOf(w)?'이':'가');
+// 아이 이름: 도준 → "도준아"(부를 때), "도준이"(말할 때)
+const HERO=()=>save.name||'도준';
+const voc=()=>HERO()+(jongOf(HERO())?'아':'야');
+const nameI=()=>HERO()+(jongOf(HERO())?'이':'');
 const consOf=ch=>CONS.find(c=>c.ch===ch);
 const vowOf=ch=>VOWS.find(v=>v.ch===ch);
 const jamoName=ch=>{ const c=consOf(ch); if(c) return c.name; const v=vowOf(ch); return v?v.say:ch; };
@@ -428,7 +451,9 @@ const GEAR=[
   {id:'crown',  lv:6, e:'👑', n:'용사 왕관'},
   {id:'rainbow',lv:7, e:'🌈', n:'무지개 망치', hammer:true},
 ];
-const PRAISE=['완벽해요!','대단해요!','잘했어요!','최고예요!','멋져요!'];
+// 한 번에 맞혔을 때 / 틀린 뒤 맞혔을 때 칭찬 (이름이 들어간 칭찬 포함)
+const PRAISE=[()=>'완벽해요!',()=>'대단해요!',()=>'멋져요!',()=>`${voc()}, 최고야!`,()=>`우와, ${nameI()} 천재다!`,()=>`역시 ${HERO()} 용사!`,()=>`${voc()}, 정말 잘했어!`];
+const PRAISE_AFTER=[()=>`${voc()}, 끝까지 찾아냈네!`,()=>'포기하지 않았어요! 멋져요!',()=>`잘했어, ${voc()}!`,()=>'다시 해서 맞혔어요! 최고!'];
 
 /* =========================================================
    저장
@@ -574,7 +599,7 @@ function makeQ(type,key,pool){
     const d=decompose(v); q.answer=v; q.choices=similarSyl(v,3);
     const parts=[d.c,d.v]; if(d.j) parts.push(d.j);
     if(type==='ls'){
-      q.title='잘 듣고 글자를 찾아요'; q.speak=`${v}! ${eul(v)} 찾아요!`;
+      q.title='잘 듣고 글자를 찾아요'; q.speak=`${v}! ${v}! 이 글자를 찾아요!`;
       q.hint={e:'🧩',t:parts.join(' + ')};
     } else {
       q.title=d.j?'받침까지 합치면 어떤 글자?':'합치면 어떤 글자가 될까요?';
@@ -593,7 +618,7 @@ function makeQ(type,key,pool){
         q.title='이건 무엇일까요?'; q.speak='이건 뭘까요? 알맞은 낱말을 찾아요!';
         q.card={kind:'emoji',e:W.e}; q.hint={e:'💡',t:`'${ro(v[0])}' 시작해요`};
       } else {
-        q.title='잘 듣고 낱말을 찾아요'; q.speak=`${v}! ${eul(v)} 찾아요!`;
+        q.title='잘 듣고 낱말을 찾아요'; q.speak=`${v}! ${v}! 이 낱말을 찾아요!`;
         q.hint={e:W.e,t:'이 그림이에요'};
       }
     }
@@ -702,7 +727,7 @@ function heroSVG(){
     <path d="M14 62 L14 90 M4 72 L24 72" stroke="#FFD700" stroke-width="3.5" stroke-linecap="round"/>`;
   return s+'</svg>';
 }
-function renderHeroes(){ $('map-hero').innerHTML=heroSVG(); $('play-hero').innerHTML=heroSVG(); $('hammer-g').innerHTML=hammerSVG(); }
+function renderHeroes(){ document.querySelectorAll('.hn').forEach(e=>e.textContent=HERO()); $('map-hero').innerHTML=heroSVG(); $('play-hero').innerHTML=heroSVG(); $('hammer-g').innerHTML=hammerSVG(); }
 
 /* =========================================================
    화면 전환
@@ -777,6 +802,13 @@ function enterPlay(title,W){
   $('clouds').style.display=W.clouds?'block':'none';
   $('monster-wrap').classList.toggle('boss', S.boss);
   $('hero-wrap').style.left='5vw';
+  $('hammer-g').style.animation=''; $('hero-inner').style.animation='heroBounce 1.8s ease-in-out infinite';
+  $('effect-layer').innerHTML='';
+  // 첫 문제 앞에 한마디
+  S.intro = S.boss ? `${ga(WORLDS[S.w].boss[1])} 나타났다! ${voc()}, 힘내!`
+          : S.kind==='trace' ? `${voc()}, 따라쓰기 시간이에요!`
+          : S.kind==='review' ? `${voc()}, 헷갈렸던 글자를 다시 해봐요!`
+          : `${HERO()} 용사, 출발!`;
   renderHeroes();
   showScreen('play');
   loadQ();
@@ -819,13 +851,15 @@ function loadQ(){
     box.innerHTML=`<button class="big-btn sub" onclick="clearTrace()">🧽 지우기</button><button class="big-btn" onclick="checkTrace()">✅ 다 썼어요!</button>`;
     initTrace(q.answer);
   }
+  clearTimeout(S.hintT);
   q.choices.forEach(ch=>{
     const b=document.createElement('button');
     b.className='lbtn'+(q.wide?' wide':''); b.textContent=ch;
     b.onclick=()=>checkAnswer(ch,b);
     box.appendChild(b);
   });
-  speakText(q.speak);
+  speakText(S.intro ? S.intro+' '+q.speak : q.speak);
+  S.intro=null;
 }
 function showHint(q){
   if(!q.hint) return;
@@ -838,7 +872,7 @@ function spawnEffect(txt,color,size,x,y){
   $('effect-layer').appendChild(d); setTimeout(()=>d.remove(),950);
 }
 function solve(q){
-  S.done=true; animating=true;
+  S.done=true; animating=true; clearTimeout(S.hintT);
   document.querySelectorAll('#choices button').forEach(b=>b.disabled=true);
   S.score+=Math.max(3-S.mis,1); $('p-score').textContent=S.score;
   if(q.type!=='tr') stat(q.key, S.mis===0);
@@ -846,9 +880,9 @@ function solve(q){
   else if(q.type!=='mk') $('qcard').innerHTML=cardHTML(q,true);
   if(window.speechSynthesis) speechSynthesis.cancel();
   attack(()=>{
-    const praise=rnd(PRAISE);
+    const praise=rnd(S.mis===0?PRAISE:PRAISE_AFTER)();
     $('feedback').className='';
-    $('feedback').textContent=(q.type==='tr'?'잘 썼어요! ':S.mis===0?'정답! ':'잘 찾았어요! ')+praise;
+    $('feedback').textContent=(q.type==='tr'?'잘 썼어요! ':S.mis===0?'정답! ':'')+praise;
     speakText(`${sayOf(q,q.answer)}! ${praise}`);
     $('next-btn').style.display='block';
     $('next-btn').textContent=S.i+1>=S.qs.length?'결과 보기 🏆':'다음 ➡';
@@ -861,7 +895,8 @@ function missed(q,msg){
   $('feedback').textContent='다시 해봐요! 💪'; $('feedback').className='bad';
   speakText(msg);
   showHint(q);
-  if(q.hint && q.hint.say) setTimeout(()=>speakText(q.hint.say,0.7),2200);
+  clearTimeout(S.hintT);
+  if(q.hint && q.hint.say){ const cur=S; S.hintT=setTimeout(()=>{ if(S===cur && !S.done) speakText(q.hint.say,0.7); },2200); }
 }
 function checkAnswer(ch,btn){
   if(animating||S.done||btn.disabled) return;
@@ -950,9 +985,10 @@ function startTrace(){
 }
 function attack(done){
   const hw=$('hero-wrap'), hg=$('hammer-g'), hi=$('hero-inner'), mw=$('monster-wrap');
-  const last=S.boss && S.i===S.qs.length-1;
+  const last=S.boss && S.i===S.qs.length-1, cur=S;
   hi.style.animation='none'; hw.style.left=S.boss?'30%':'38%';
   setTimeout(()=>{
+    if(S!==cur) return; // 중간에 지도로 나간 경우
     hg.style.animation='hammerSmash 0.45s ease forwards';
     playHitSound();
     spawnEffect(rnd(['띠용!','쾅!','뿅!','팡!']),'#ff3030','clamp(24px,4vw,34px)','44%','16%');
@@ -968,9 +1004,10 @@ function attack(done){
       S.caught.push(S.mon.e); save.mon[S.mon.e]=(save.mon[S.mon.e]||0)+1; persist();
     }
     setTimeout(()=>{
+      if(S!==cur) return;
       if(!S.boss || last) mw.style.display='none';
       hg.style.animation=''; hw.style.left='5vw';
-      setTimeout(()=>{ hi.style.animation='heroBounce 1.8s ease-in-out infinite'; done(); },350);
+      setTimeout(()=>{ if(S!==cur) return; hi.style.animation='heroBounce 1.8s ease-in-out infinite'; done(); },350);
     },650);
   },340);
 }
@@ -979,7 +1016,7 @@ function nextQuestion(){
   S.i++;
   if(S.i>=S.qs.length) finishStage(); else loadQ();
 }
-function quitStage(){ animating=false; S=null; showMap(); }
+function quitStage(){ if(S) clearTimeout(S.hintT); animating=false; S=null; showMap(); }
 
 function finishStage(){
   if(window.speechSynthesis) speechSynthesis.cancel();
@@ -1004,11 +1041,12 @@ function finishStage(){
   const title=S.kind==='trace'?'따라쓰기 완료!':S.review?'복습 완료!':worldDone?`${WORLDS[S.w].boss[1]} 격파!`:'스테이지 클리어!';
   const starHTML=[0,1,2].map(i=>`<span style="animation-delay:${0.2+i*0.25}s;color:${i<stars?'#FFC107':'#ddd'}">★</span>`).join('');
   const lvHTML=newL>oldL?`<div class="ov-lvup">🎉 레벨 업! Lv.${newL}<br>${newGear.map(g=>`${g.e} ${g.n} 획득!`).join('<br>')}</div>`:'';
-  const unlockHTML=worldDone && S.w+1<WORLDS.length && first?`<div class="ov-lvup">${WORLDS[S.w+1].icon} 새로운 세계 「${WORLDS[S.w+1].name}」가 열렸어요!</div>`:'';
+  const nwName=S.w+1<WORLDS.length?WORLDS[S.w+1].name:'';
+  const unlockHTML=worldDone && nwName && first?`<div class="ov-lvup">${WORLDS[S.w+1].icon} 새로운 세계 「${nwName}」${jongOf(nwName)?'이':'가'} 열렸어요!</div>`:'';
   const allDone=worldDone && S.w===WORLDS.length-1;
   showOverlay(`
     <div style="font-size:54px">${allDone?'🏆':worldDone?'👑':S.kind==='trace'?'✏️':S.review?'🎯':'🎉'}</div>
-    <div class="ov-title">${allDone?'도준이 최고!<br>진짜 한글 용사 완성!':title}</div>
+    <div class="ov-title">${allDone?`${nameI()} 최고!<br>진짜 한글 용사 완성!`:title}</div>
     <div class="ov-stars">${starHTML}</div>
     ${S.caught.length?`<div class="ov-line">잡은 몬스터</div><div class="ov-mons">${S.caught.join('')}</div>`:''}
     <div class="ov-line">⭐ 별 ${S.score}개 · 경험치 +${xp}</div>
@@ -1018,8 +1056,13 @@ function finishStage(){
       ${S.review?`<button class="big-btn sub" onclick="hideOverlay();${S.kind==='trace'?'startTrace':'startReview'}()">🔄 한 번 더</button>`:`<button class="big-btn sub" onclick="hideOverlay();startStage(${S.w},${S.s})">🔄 다시</button>`}
       ${nx&&stageOpen(nx[0],nx[1])?`<button class="big-btn" onclick="hideOverlay();startStage(${nx[0]},${nx[1]})">다음 단계 ▶</button>`:''}
     </div>`);
-  const msg=allDone?'우와! 도준이 최고! 진짜 한글 용사 완성!':newL>oldL?`레벨 업! ${newGear.map(g=>g.n).join(', ')}${newGear.length?'을 얻었어요!':''}`:worldDone?`${WORLDS[S.w].boss[1]}를 물리쳤어요!`:`별 ${stars}개! 잘했어요!`;
+  const gearMsg=newGear.length?`${eul(newGear.map(g=>g.n).join(', '))} 얻었어요!`:'';
+  const msg=(allDone?`우와! ${nameI()} 최고! 진짜 한글 용사 완성!`
+    : worldDone?`${eul(WORLDS[S.w].boss[1])} 물리쳤어요! ${voc()}, 정말 대단해!`
+    : `별 ${stars}개! ${stars===3?`${nameI()} 최고!`:`${voc()}, 잘했어!`}`)
+    + (newL>oldL?` 레벨 업! ${gearMsg}`:'');
   setTimeout(()=>speakText(msg),600);
+  if(stars===3||worldDone) confetti();
 }
 
 /* =========================================================
@@ -1051,7 +1094,7 @@ function openHero(){
   $('hero-body').innerHTML=`
     <div class="sec"><div class="hero-stage">
       <div class="hero-big"><div class="hb-ham">${hammerSVG()}</div>${heroSVG()}</div>
-      <div><div style="font-size:26px;font-weight:900;color:#c06000">도준 용사 Lv.${L}</div>
+      <div><div style="font-size:26px;font-weight:900;color:#c06000">${HERO()} 용사 Lv.${L}</div>
       <div class="ov-line">경험치 ${save.xp}<br>다음 레벨까지 ${toNext}</div>
       <div class="ov-line">⭐ 모은 별 ${totalStars()}개</div></div>
     </div></div>
@@ -1097,6 +1140,8 @@ function openSettings(){
     <div class="sec"><h4>💯 잘 아는 글자</h4>
       <div class="rep">${good.length?good.map(k=>`<span>${keyLabel(k)}</span>`).join(''):'<span>조금 더 놀면 보여요</span>'}</div></div>
     <div class="sec"><h4>⚙️ 설정</h4>
+      <div class="set-row"><span>아이 이름<br><small style="color:#999">칭찬할 때 이름을 불러줘요</small></span>
+        <span><input id="name-in" class="name-in" maxlength="6" value="${HERO()}"><button class="name-save" onclick="setName()">저장</button></span></div>
       <div class="set-row"><span>모든 단계 열기<br><small style="color:#999">이미 아는 단계는 건너뛸 수 있어요</small></span>
         <div class="seg"><button class="${save.unlockAll?'':'on'}" onclick="setOpt('unlockAll',false)">끄기</button><button class="${save.unlockAll?'on':''}" onclick="setOpt('unlockAll',true)">켜기</button></div></div>
       <div class="set-row"><span>읽어주는 속도</span>
@@ -1104,6 +1149,35 @@ function openSettings(){
       <div class="set-row"><span>기록 모두 지우기</span><button class="danger" onclick="resetAll()">초기화</button></div>
     </div>`;
   showScreen('set');
+}
+function setName(){
+  const v=$('name-in').value.trim();
+  if(!/^[가-힣]{1,6}$/.test(v)){ alert('이름을 한글로 적어주세요 (예: 도준)'); return; }
+  save.name=v; persist(); renderHeroes(); openSettings();
+  speakText(`${voc()}! 반가워요!`);
+}
+function confetti(){
+  if(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const box=document.createElement('div'); box.className='confetti';
+  const cols=['#ff5a5f','#ffb400','#3ec46d','#3a8dde','#a066e8','#ff7fbf'];
+  for(let i=0;i<60;i++){
+    const p=document.createElement('i');
+    p.style.cssText=`left:${Math.random()*100}%;background:${rnd(cols)};animation-delay:${(Math.random()*0.5).toFixed(2)}s;animation-duration:${(1.8+Math.random()*1.4).toFixed(2)}s;width:${6+Math.random()*6}px;height:${10+Math.random()*8}px`;
+    box.appendChild(p);
+  }
+  $('app').appendChild(box); setTimeout(()=>box.remove(),4000);
+}
+// 시작 화면: 첫 터치로 아이패드 소리를 깨우고 이름 불러 인사
+function showSplash(){
+  showOverlay(`<div class="splash">
+    <div class="splash-hero">${heroSVG()}</div>
+    <div class="splash-title">${nameI()}<br>한글 용사</div>
+    <div class="splash-sub">Lv.${levelOf(save.xp)} · ⭐ ${totalStars()}</div>
+    <div class="ov-btns"><button class="big-btn go" onclick="beginAdventure()">▶ 모험 시작!</button></div></div>`);
+}
+function beginAdventure(){
+  getCtx(); hideOverlay();
+  speakText(`${voc()}, 안녕! 오늘도 한글 모험을 떠나볼까?`);
 }
 function setOpt(k,v){ save[k]=v; persist(); openSettings(); if(k==='rate') speakText('이 속도로 읽어줄게요'); }
 function resetAll(){
@@ -1116,6 +1190,7 @@ function resetAll(){
    ========================================================= */
 initVoices();
 showMap();
+showSplash();
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
