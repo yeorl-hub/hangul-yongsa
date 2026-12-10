@@ -452,8 +452,23 @@ const GEAR=[
   {id:'rainbow',lv:7, e:'🌈', n:'무지개 망치', hammer:true},
 ];
 // 한 번에 맞혔을 때 / 틀린 뒤 맞혔을 때 칭찬 (이름이 들어간 칭찬 포함)
-const PRAISE=[()=>'완벽해요!',()=>'대단해요!',()=>'멋져요!',()=>`${voc()}, 최고야!`,()=>`우와, ${nameI()} 천재다!`,()=>`역시 ${HERO()} 용사!`,()=>`${voc()}, 정말 잘했어!`];
-const PRAISE_AFTER=[()=>`${voc()}, 끝까지 찾아냈네!`,()=>'포기하지 않았어요! 멋져요!',()=>`잘했어, ${voc()}!`,()=>'다시 해서 맞혔어요! 최고!'];
+// 칭찬은 '타고난 능력'이 아니라 '노력·집중·끈기'를 칭찬해요 (천재, 똑똑하다 같은 말은 쓰지 않기)
+const PRAISE=[
+  ()=>'집중해서 찾았어요!',
+  ()=>`${voc()}, 차근차근 잘 찾았어!`,
+  ()=>'열심히 하는 모습이 멋져요!',
+  ()=>`${voc()}, 꼼꼼하게 잘 봤구나!`,
+  ()=>'천천히 생각해서 찾았네요!',
+  ()=>`${voc()}, 꾸준히 연습한 힘이 보여!`,
+  ()=>`${voc()}, 열심히 생각했구나!`,
+];
+const PRAISE_AFTER=[
+  ()=>`${voc()}, 포기하지 않고 끝까지 찾았어!`,
+  ()=>'다시 도전해서 찾아냈어요!',
+  ()=>`틀려도 괜찮아. ${voc()}, 다시 해서 해냈어!`,
+  ()=>'한 번 더 생각해서 찾았네요!',
+  ()=>`${voc()}, 끝까지 해내는 모습이 멋져!`,
+];
 
 /* =========================================================
    저장
@@ -882,7 +897,7 @@ function solve(q){
   attack(()=>{
     const praise=rnd(S.mis===0?PRAISE:PRAISE_AFTER)();
     $('feedback').className='';
-    $('feedback').textContent=(q.type==='tr'?'잘 썼어요! ':S.mis===0?'정답! ':'')+praise;
+    $('feedback').textContent=(q.type==='tr'?'끝까지 따라 썼어요! ':S.mis===0?'정답! ':'')+praise;
     speakText(`${sayOf(q,q.answer)}! ${praise}`);
     $('next-btn').style.display='block';
     $('next-btn').textContent=S.i+1>=S.qs.length?'결과 보기 🏆':'다음 ➡';
@@ -892,7 +907,7 @@ function solve(q){
 function missed(q,msg){
   S.mis++; S.mt++;
   playWrongSound();
-  $('feedback').textContent='다시 해봐요! 💪'; $('feedback').className='bad';
+  $('feedback').textContent='괜찮아요! 다시 해봐요 💪'; $('feedback').className='bad';
   speakText(msg);
   showHint(q);
   clearTimeout(S.hintT);
@@ -907,7 +922,7 @@ function checkAnswer(ch,btn){
     solve(q);
   } else {
     btn.classList.add('wrong'); btn.disabled=true;
-    missed(q,`그건 ${ida(sayOf(q,ch))}. 다시 해봐요!`);
+    missed(q,`그건 ${ida(sayOf(q,ch))}. 괜찮아, 다시 해봐요!`);
     if(S.mis===2){ // 오답 하나 더 지워주기
       const rest=[...document.querySelectorAll('.lbtn')].filter(b=>!b.disabled && b.textContent!==q.answer);
       if(rest.length>1) rest[0].disabled=true;
@@ -1046,7 +1061,7 @@ function finishStage(){
   const allDone=worldDone && S.w===WORLDS.length-1;
   showOverlay(`
     <div style="font-size:54px">${allDone?'🏆':worldDone?'👑':S.kind==='trace'?'✏️':S.review?'🎯':'🎉'}</div>
-    <div class="ov-title">${allDone?`${nameI()} 최고!<br>진짜 한글 용사 완성!`:title}</div>
+    <div class="ov-title">${allDone?`${nameI()}의 노력으로<br>한글 용사 완성!`:title}</div>
     <div class="ov-stars">${starHTML}</div>
     ${S.caught.length?`<div class="ov-line">잡은 몬스터</div><div class="ov-mons">${S.caught.join('')}</div>`:''}
     <div class="ov-line">⭐ 별 ${S.score}개 · 경험치 +${xp}</div>
@@ -1057,9 +1072,10 @@ function finishStage(){
       ${nx&&stageOpen(nx[0],nx[1])?`<button class="big-btn" onclick="hideOverlay();startStage(${nx[0]},${nx[1]})">다음 단계 ▶</button>`:''}
     </div>`);
   const gearMsg=newGear.length?`${eul(newGear.map(g=>g.n).join(', '))} 얻었어요!`:'';
-  const msg=(allDone?`우와! ${nameI()} 최고! 진짜 한글 용사 완성!`
-    : worldDone?`${eul(WORLDS[S.w].boss[1])} 물리쳤어요! ${voc()}, 정말 대단해!`
-    : `별 ${stars}개! ${stars===3?`${nameI()} 최고!`:`${voc()}, 잘했어!`}`)
+  const msg=(allDone?`우와! ${voc()}, 포기하지 않고 꾸준히 연습해서 한글 용사가 됐어!`
+    : worldDone?`${eul(WORLDS[S.w].boss[1])} 물리쳤어요! ${voc()}, 끝까지 힘내서 해냈어!`
+    : stars===3?`별 3개! ${voc()}, 집중해서 열심히 했구나!`
+    : `별 ${stars}개! ${voc()}, 끝까지 해냈어! 연습하면 점점 더 잘하게 될 거야!`)
     + (newL>oldL?` 레벨 업! ${gearMsg}`:'');
   setTimeout(()=>speakText(msg),600);
   if(stars===3||worldDone) confetti();
